@@ -3,7 +3,7 @@
 ## Current phase
 **Phase 1: Backend skeleton**
 
-**Next up:** Step 3 — Flyway `V1__init.sql` creating the `item` table.
+**Next up:** Step 4 — `Item` JPA entity (must match the `item` table; `ddl-auto=validate` checks it).
 
 ## Decisions
 - Monorepo: backend lives in `hoard-api/` inside this repo
@@ -17,7 +17,7 @@
 ## Phase 1 steps
 - [x] 1. Generate `hoard-api` project (Web, Data JPA, Validation, Flyway, PostgreSQL, Testcontainers)
 - [x] 2. Docker Compose Postgres + `application-local` config from env vars, `ddl-auto: validate`
-- [ ] 3. `V1__init.sql` — `item` table
+- [x] 3. `V1__init.sql` — `item` table (`category`/`condition` are VARCHAR holding Java enum names)
 - [ ] 4. `Item` JPA entity
 - [ ] 5. `ItemRepository`
 - [ ] 6. `ItemRequest` / `ItemResponse` records with validation
@@ -38,4 +38,6 @@
 - **Profiles:** `application.properties` always loads; `application-local.properties` only with the `local` profile. Settings that must apply everywhere (`ddl-auto=validate`) go in the base file.
 - **Placeholders:** `${NAME}` looks up a property/env var. Typos fail quietly: an unknown property name (`dll-auto`) is ignored, and a bad placeholder (`{X}` or `${$X}`) is sent as literal text.
 - **`.env` vs properties format:** Compose strips quotes/spaces; Spring's properties format keeps them and treats `\` as an escape.
+- **Flyway migrations:** files in `db/migration/` named `V<n>__<desc>.sql` (two underscores) are "instruction sheets"; `flyway_schema_history` is the checklist so each runs exactly once. Schema changes after data exists (e.g. Phase 2's `photo` table) go in a new migration, never an edit.
+- **SQL details:** no trailing comma after the last column; `NUMERIC` for money (floats are inexact); `DATE` vs `TIMESTAMPTZ`; a `PRIMARY KEY` automatically gets an index (`item_pkey`). Review migrations before running — a typo'd column name is permanent once applied.
 - **Reading stack traces:** start at the last `Caused by:` for the root cause; the frames above show which component hit it (here, Flyway opening the first connection).
