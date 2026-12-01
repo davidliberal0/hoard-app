@@ -3,7 +3,10 @@
 ## Current phase
 **Phase 1: Backend skeleton**
 
-**Next up:** Step 4 — `Item` JPA entity (must match the `item` table; `ddl-auto=validate` checks it).
+**Next up:** Step 5 — `ItemRepository`.
+
+### Where we left off (2026-11-30)
+- Step 4 done: `Category`, `ItemCondition`, and `Item` entity in `com.hoard.api.item`. `Item` was written by Claude at David's request; David read it and ran the app with the `local` profile — Hibernate validation passed (including `notes` TEXT ↔ String). Not yet committed.
 
 ## Decisions
 - Monorepo: backend lives in `hoard-api/` inside this repo
@@ -18,7 +21,7 @@
 - [x] 1. Generate `hoard-api` project (Web, Data JPA, Validation, Flyway, PostgreSQL, Testcontainers)
 - [x] 2. Docker Compose Postgres + `application-local` config from env vars, `ddl-auto: validate`
 - [x] 3. `V1__init.sql` — `item` table (`category`/`condition` are VARCHAR holding Java enum names)
-- [ ] 4. `Item` JPA entity
+- [x] 4. `Item` JPA entity + `Category` / `ItemCondition` enums
 - [ ] 5. `ItemRepository`
 - [ ] 6. `ItemRequest` / `ItemResponse` records with validation
 - [ ] 7. `ItemService`
@@ -40,4 +43,7 @@
 - **`.env` vs properties format:** Compose strips quotes/spaces; Spring's properties format keeps them and treats `\` as an escape.
 - **Flyway migrations:** files in `db/migration/` named `V<n>__<desc>.sql` (two underscores) are "instruction sheets"; `flyway_schema_history` is the checklist so each runs exactly once. Schema changes after data exists (e.g. Phase 2's `photo` table) go in a new migration, never an edit.
 - **SQL details:** no trailing comma after the last column; `NUMERIC` for money (floats are inexact); `DATE` vs `TIMESTAMPTZ`; a `PRIMARY KEY` automatically gets an index (`item_pkey`). Review migrations before running — a typo'd column name is permanent once applied.
+- **Enums stored by name:** `@Enumerated(EnumType.STRING)` stores `'LAPTOP'`, not a position number. Storing ordinals silently corrupts data when values are inserted/reordered. Adding a new enum value needs no migration; renaming/removing one that's already in rows does.
+- **Entities vs records:** JPA entities must be classes (no-arg constructor, mutable, Hibernate subclasses them for proxies); DTOs will be records.
+- **Entity anatomy:** `@Id` + `@GeneratedValue(UUID)` lets Hibernate assign the id on first save; no `setId()` because the id is the row's identity (other rows, like photos, will point to it). camelCase fields map to snake_case columns automatically. `@CreationTimestamp` / `@UpdateTimestamp` are filled by Hibernate, so no setters. `protected` no-arg constructor satisfies JPA without inviting half-built objects. `nullable`/`precision` on `@Column` are documentation; `validate` checks names and types, not constraints.
 - **Reading stack traces:** start at the last `Caused by:` for the root cause; the frames above show which component hit it (here, Flyway opening the first connection).
