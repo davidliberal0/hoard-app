@@ -3,7 +3,10 @@
 ## Current phase
 **Phase 1: Backend skeleton**
 
-**Next up:** Step 5 — `ItemRepository`.
+**Next up:** Step 6 — `ItemRequest` / `ItemResponse` records with validation.
+
+- Step 5 done (2026-11-30): David wrote `ItemRepository extends JpaRepository<Item, UUID>`; app starts.
+- **Open check question:** Why does `findById(id)` return `Optional<Item>` instead of a plain `Item`?
 
 ### Where we left off (2026-11-30)
 - Step 4 done: `Category`, `ItemCondition`, and `Item` entity in `com.hoard.api.item`. `Item` was written by Claude at David's request; David read it and ran the app with the `local` profile — Hibernate validation passed (including `notes` TEXT ↔ String). Not yet committed.
@@ -22,7 +25,7 @@
 - [x] 2. Docker Compose Postgres + `application-local` config from env vars, `ddl-auto: validate`
 - [x] 3. `V1__init.sql` — `item` table (`category`/`condition` are VARCHAR holding Java enum names)
 - [x] 4. `Item` JPA entity + `Category` / `ItemCondition` enums
-- [ ] 5. `ItemRepository`
+- [x] 5. `ItemRepository`
 - [ ] 6. `ItemRequest` / `ItemResponse` records with validation
 - [ ] 7. `ItemService`
 - [ ] 8. `ItemController`
@@ -46,4 +49,5 @@
 - **Enums stored by name:** `@Enumerated(EnumType.STRING)` stores `'LAPTOP'`, not a position number. Storing ordinals silently corrupts data when values are inserted/reordered. Adding a new enum value needs no migration; renaming/removing one that's already in rows does.
 - **Entities vs records:** JPA entities must be classes (no-arg constructor, mutable, Hibernate subclasses them for proxies); DTOs will be records.
 - **Entity anatomy:** `@Id` + `@GeneratedValue(UUID)` lets Hibernate assign the id on first save; no `setId()` because the id is the row's identity (other rows, like photos, will point to it). camelCase fields map to snake_case columns automatically. `@CreationTimestamp` / `@UpdateTimestamp` are filled by Hibernate, so no setters. `protected` no-arg constructor satisfies JPA without inviting half-built objects. `nullable`/`precision` on `@Column` are documentation; `validate` checks names and types, not constraints.
+- **Spring Data repositories:** you declare an interface extending `JpaRepository<Entity, IdType>`; Spring generates the implementation (and its SQL) at startup. `save`, `findById` (returns `Optional`), `findAll`, `deleteById`, `existsById` come free. No `@Repository` needed.
 - **Reading stack traces:** start at the last `Caused by:` for the root cause; the frames above show which component hit it (here, Flyway opening the first connection).
